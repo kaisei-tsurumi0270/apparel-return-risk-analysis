@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+data/local/
+*.pkl
+*.jsonl
+*.jsonl.gz
+*.xlsx
+*.docx
+*.pptx
+.DS_Store

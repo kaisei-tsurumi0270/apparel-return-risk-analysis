@@ -1,0 +1,35 @@
+{
+  "dataset": "Amazon Reviews 2023 / Clothing, Shoes and Jewelry",
+  "model": "openai/gpt-oss-20b",
+  "primary_n": 15000,
+  "predicted_positive_n": 3128,
+  "tops_n": 8000,
+  "duplicate_review_keys": 1,
+  "validation_n": 300,
+  "validation_category": "Tops / Bags / Watches",
+  "human_label_0": "no_return_risk",
+  "objective": "Analyze return-risk factors and expressions extracted from product reviews using an LLM.",
+  "validation_role": "Supplementary verification of LLM risk detection and factor classification.",
+  "validation_selection": "100 LLM-positive reviews per category; post-hoc random sampling reported in the paper.",
+  "bag_reason_agreement": {
+    "all_annotated_n": 100,
+    "reason_evaluation_n": 97,
+    "correct_reason_n": 89
+  },
+  "sources": {
+    "category_predictions.csv": "reviews_with_fewshot_returnflag.csv",
+    "category_reasons.csv": "reviews_return_reason.csv",
+    "tops_subcategory_predictions.csv": "Untitled (1).ipynb",
+    "tops_subcategory_reasons.csv": "reviews_return_reason_4.csv",
+    "reason_confusion_counts.csv": "reviews_return_reason.csv",
+    "top_risk_terms.csv": "risk_terms_all.csv",
+    "product_segment_reasons.csv": "reason_gender_merged.csv",
+    "paper_reason_confusion_counts.csv": "SoC2026_tsurumi_論文_2.pdf, p.4, Tables 3-5",
+    "paper_risk_validation.csv": "SoC2026_tsurumi_論文_2.pdf, p.3, Table 2",
+    "paper_term_comparison.csv": "SoC2026_tsurumi_論文_2.pdf, p.5, Tables 14-15"
+  },
+  "experiment_notes": [
+    "Tops/Watches evaluation is based on paper count tables; Bags also has individual annotations.",
+    "Historical parsing accepted substring matches and assigned API failures to 0."
+  ]
+}

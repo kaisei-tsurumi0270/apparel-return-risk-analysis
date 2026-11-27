@@ -1,0 +1,53 @@
+{
+  "primary": {
+    "n": 15000,
+    "chi2": 121.81324796120252,
+    "dof": 2,
+    "p": 3.5366272906301394e-27,
+    "cramers_v": 0.0901159430811968,
+    "min_expected_count": 1042.6666666666667
+  },
+  "tops": {
+    "n": 8000,
+    "chi2": 23.560496405537833,
+    "dof": 3,
+    "p": 3.085438311165068e-05,
+    "cramers_v": 0.054268425909475476,
+    "min_expected_count": 399.25
+  },
+  "evaluation": {
+    "n": 100,
+    "agreement": 0.89,
+    "scope": "Bags; LLM-positive only; human reasons 0..5",
+    "human_label_0": "no_return_risk"
+  },
+  "paper_evaluation": [
+    {
+      "category": "Tops",
+      "risk_precision": 0.98,
+      "reason_n": 98,
+      "reason_accuracy": 0.8673469387755102,
+      "macro_precision": 0.8046666666666666,
+      "macro_recall": 0.8276700680272109,
+      "macro_f1": 0.8121863799283154
+    },
+    {
+      "category": "Bags",
+      "risk_precision": 0.97,
+      "reason_n": 97,
+      "reason_accuracy": 0.9175257731958762,
+      "macro_precision": 0.8606493506493506,
+      "macro_recall": 0.8671911809121111,
+      "macro_f1": 0.8582027168234065
+    },
+    {
+      "category": "Watches",
+      "risk_precision": 0.96,
+      "reason_n": 96,
+      "reason_accuracy": 0.9583333333333334,
+      "macro_precision": 0.9541414141414142,
+      "macro_recall": 0.9442857142857143,
+      "macro_f1": 0.9474452733276264
+    }
+  ]
+}

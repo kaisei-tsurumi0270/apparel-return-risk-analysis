@@ -1,0 +1,16 @@
+category,rank,llm_term,tfidf_term
+Tops,1,too small,small
+Tops,2,wrong size,shirt
+Tops,3,poor quality,size
+Tops,4,too large,like
+Tops,5,too big,material
+Bags,1,too small,bag
+Bags,2,poor quality,purse
+Bags,3,wrong size,like
+Bags,4,color different,small
+Bags,5,too big,strap
+Watches,1,poor quality,watch
+Watches,2,broken,band
+Watches,3,defective,time
+Watches,4,poor durability,like
+Watches,5,too small,just

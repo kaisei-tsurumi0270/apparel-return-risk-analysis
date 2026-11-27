@@ -1,0 +1,4 @@
+category,risk_precision,reason_n,reason_accuracy,macro_precision,macro_recall,macro_f1
+Tops,0.980000,98,0.867347,0.804667,0.827670,0.812186
+Bags,0.970000,97,0.917526,0.860649,0.867191,0.858203
+Watches,0.960000,96,0.958333,0.954141,0.944286,0.947445

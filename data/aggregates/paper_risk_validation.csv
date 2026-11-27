@@ -1,0 +1,4 @@
+category,true_positive,false_positive,evaluated_predicted_positive,evaluated_predicted_negative
+Tops,98,2,100,0
+Bags,97,3,100,0
+Watches,96,4,100,0

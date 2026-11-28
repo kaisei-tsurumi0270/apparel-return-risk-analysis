@@ -5,11 +5,15 @@ import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
+_available_fonts={f.name for f in font_manager.fontManager.ttflist}
+_japanese_font=next((f for f in ["Yu Gothic","Meiryo","Noto Sans CJK JP","IPAexGothic","MS Gothic"] if f in _available_fonts),"sans-serif")
 from scipy.stats import chi2_contingency
 
-REASONS = {0:'Label 0',1:'Size / Fit',2:'Color / Design',3:'Quality / Damage',4:'Material / Comfort',5:'Other / Unclear'}
+REASONS = {0:'リスクなし',1:'Size / Fit',2:'Color / Design',3:'Quality / Damage',4:'Material / Comfort',5:'Other / Unclear'}
+DISPLAY_NAMES = {'Tops':'Tops','Bags':'Bags','Watches':'Watches','T-Shirts':'T-Shirts','Blouses & Button-Down Shirts':'Blouses','Blouses':'Blouses','Polos':'Polos','Tanks & Camis':'Tanks & Camis'}
 CATEGORIES=['Tops','Bags','Watches']
-plt.rcParams.update({'font.size':11,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':120,'savefig.dpi':160})
+plt.rcParams.update({'font.family':_japanese_font,'font.size':11,'axes.titlecolor':'black','axes.labelcolor':'black','axes.spines.top':False,'axes.spines.right':False,'figure.dpi':120,'savefig.dpi':160})
 COLORS=['#207A91','#D48A45','#5567A5','#67A78A','#A2A9B0']
 
 def load_counts(path, group_columns):
@@ -79,8 +83,8 @@ def plot_rates(summary, title, path):
     x=np.arange(len(summary));p=summary.positive_rate.to_numpy()*100
     error=np.vstack([p-summary.ci_low.to_numpy()*100,summary.ci_high.to_numpy()*100-p])
     ax.bar(x,p,color=COLORS[:len(summary)],width=.6,yerr=error,capsize=4)
-    for i,(_,row) in enumerate(summary.iterrows()):ax.text(i,p[i]+2,f'{p[i]:.2f}%\nn={int(row.total):,}',ha='center',fontsize=10)
-    ax.set(xticks=x,xticklabels=[str(v).replace('Blouses & Button-Down Shirts','Blouses').replace('Tanks & Camis','Tanks / Camis') for v in summary.index],ylabel='LLM-positive share (%)',title=title,ylim=(0,max(p)+10))
+    for i,(_,row) in enumerate(summary.iterrows()):ax.text(i,p[i]+error[1,i]+.7,f'{p[i]:.2f}%\n対象 {int(row.total):,}件',ha='center',fontsize=10)
+    ax.set(xticks=x,xticklabels=[DISPLAY_NAMES.get(str(v),str(v)).replace('タンクトップ・キャミソール','タンクトップ・\nキャミソール') for v in summary.index],ylabel='リスクありと判定された割合（%）',title=title,ylim=(0,max(p)+10))
     ax.yaxis.grid(True,alpha=.15);ax.set_axisbelow(True)
     return save_figure(fig,path)
 
@@ -94,11 +98,11 @@ def plot_reasons(table, title, path):
         for y,value,start in zip(range(len(vals)),vals,left):
             if value>=7:ax.text(start+value/2,y,f'{value:.1f}%',ha='center',va='center',color='white',fontsize=9)
         left+=vals
-    ax.set(yticks=np.arange(len(shares)),yticklabels=[str(x).replace('Blouses & Button-Down Shirts','Blouses') for x in shares.index],xlabel='Share among LLM-positive reviews (%)',xlim=(0,100),title=title)
+    ax.set(yticks=np.arange(len(shares)),yticklabels=[DISPLAY_NAMES.get(str(x),str(x)) for x in shares.index],xlabel='リスクありのレビューに占める各要因の割合（%）',xlim=(0,100),title=title)
     ax.invert_yaxis();ax.legend(loc='upper center',bbox_to_anchor=(.5,-.18),ncol=3,frameon=False,fontsize=9)
     return save_figure(fig,path)
 
-def plot_confusion(cm,path,zero_label='Label 0 (definition unconfirmed)',title='Human annotation vs LLM reason | Bags, predicted-positive sample (n=100)'):
+def plot_confusion(cm,path,zero_label='Label 0 (definition unconfirmed)',title='バッグの人手評価とLLMによる要因分類（100件）'):
     fig,ax=plt.subplots(figsize=(9,6.7),layout='constrained')
     ax.spines[['top','right']].set_visible(True)
     ax.imshow(cm.to_numpy(),cmap='Blues',vmin=0)
@@ -106,7 +110,7 @@ def plot_confusion(cm,path,zero_label='Label 0 (definition unconfirmed)',title='
     for y in range(len(cm)):
         for x in range(len(cm.columns)):
             value=int(cm.iloc[y,x]);ax.text(x,y,str(value),ha='center',va='center',color='white' if value>cm.to_numpy().max()*.55 else '#172D3B')
-    ax.set(xticks=range(len(labels)),xticklabels=labels,yticks=range(len(labels)),yticklabels=labels,xlabel='LLM prediction',ylabel='Human annotation',title=title)
+    ax.set(xticks=range(len(labels)),xticklabels=labels,yticks=range(len(labels)),yticklabels=labels,xlabel='LLMの分類',ylabel='人手の分類',title=title)
     plt.setp(ax.get_xticklabels(),rotation=40,ha='right',fontsize=9)
     return save_figure(fig,path)
 
@@ -114,8 +118,8 @@ def plot_terms(df,path):
     fig,axes=plt.subplots(1,3,figsize=(13,5.5),layout='constrained')
     for ax,cat,color in zip(axes,CATEGORIES,COLORS):
         part=df[df.category.eq(cat)].sort_values(['count','term'],ascending=[False,True]).head(10)
-        ax.barh(part.term,part['count'],color=color);ax.invert_yaxis();ax.set(title=cat,xlabel='Phrase occurrences')
-    fig.suptitle('Top LLM-extracted risk phrases (trimmed and lowercased)',fontsize=13)
+        ax.barh(part.term,part['count'],color=color);ax.invert_yaxis();ax.set(title=DISPLAY_NAMES[cat],ylabel='抽出された表現',xlabel='表現の出現回数（回）')
+    fig.suptitle('LLMが抽出した返品リスク表現の出現回数',fontsize=13)
     return save_figure(fig,path)
 
 def paper_evaluation(data):
@@ -136,20 +140,21 @@ def paper_evaluation(data):
     return risk,matrices,metrics,pd.DataFrame(rows).set_index('category')
 
 def plot_risk_confusions(risk,path):
-    # Negative predictions were not sampled. Their cells are unavailable,
-    # rather than evidence that the population contains zero TN or FN.
-    fig,axes=plt.subplots(1,3,figsize=(11,4),layout='constrained')
+    fig,axes=plt.subplots(1,3,figsize=(11,3),layout='constrained')
     for ax,cat in zip(axes,CATEGORIES):
-        row=risk.loc[cat];values=np.array([[np.nan,row.false_positive],[np.nan,row.true_positive]])
-        cmap=plt.get_cmap('Blues').copy();cmap.set_bad('#E9ECEF')
-        ax.imshow(values,cmap=cmap,vmin=0,vmax=100)
-        for y in range(2):
-            for x in range(2):
-                v=values[y,x];label='Not evaluated' if np.isnan(v) else str(int(v))
-                ax.text(x,y,label,ha='center',va='center',fontsize=9,color='white' if not np.isnan(v) and v>55 else '#263746')
-        ax.set(xticks=[0,1],xticklabels=['Risk 0','Risk 1'],yticks=[0,1],yticklabels=['Risk 0','Risk 1'],xlabel='LLM prediction',ylabel='Human annotation',title=f'{cat} | Precision {row.precision:.0%}')
-    fig.suptitle('Risk verification: 100 predicted-positive reviews per category',fontsize=13)
+        row=risk.loc[cat]
+        ax.axis('off')
+        table=ax.table(cellText=[[str(int(row.false_positive))],[str(int(row.true_positive))]],
+            rowLabels=['人手：リスクなし','人手：リスクあり'],colLabels=['LLM：リスクあり'],
+            cellLoc='center',rowLoc='center',bbox=[.42,.12,.52,.63])
+        table.auto_set_font_size(False);table.set_fontsize(11)
+        for (r,c),cell in table.get_celld().items():
+            cell.set_edgecolor('#b8bec5')
+            cell.set_facecolor('#f1f3f5' if r==0 or c==-1 else 'white')
+        ax.set_title(f'{DISPLAY_NAMES[cat]}｜適合率 {row.precision:.0%}',color='black')
+    fig.suptitle('リスクありと判定されたレビューの人手評価（各カテゴリ100件）',fontsize=13,color='black')
     return save_figure(fig,path)
+
 
 def plot_paper_reason_confusions(matrices,path):
     fig,axes=plt.subplots(1,3,figsize=(12,4.8),layout='constrained')
@@ -159,9 +164,9 @@ def plot_paper_reason_confusions(matrices,path):
         for y in range(5):
             for x in range(5):
                 v=int(values[y,x]);ax.text(x,y,str(v),ha='center',va='center',color='white' if v>28 else '#263746',fontsize=10)
-        ax.set(xticks=range(5),xticklabels=names,yticks=range(5),yticklabels=names,xlabel='LLM prediction',ylabel='Human annotation',title=f'{cat} | n={values.sum()}')
-    fig.suptitle('Return-reason classification | excludes risk false positives',fontsize=14)
-    fig.supxlabel('S/F Size/Fit   C/D Color/Design   Q/D Quality/Damage   M/C Material/Comfort   O/U Other/Unclear',fontsize=9)
+        ax.set(xticks=range(5),xticklabels=names,yticks=range(5),yticklabels=names,xlabel='LLMの分類',ylabel='人手の分類',title=f'{DISPLAY_NAMES[cat]}｜{values.sum()}件')
+    fig.suptitle('返品リスク要因の分類結果（人手とLLMの比較）',fontsize=14)
+    fig.supxlabel('S/F: Size / Fit   C/D: Color / Design   Q/D: Quality / Damage   M/C: Material / Comfort   O/U: Other / Unclear',fontsize=9)
     return save_figure(fig,path)
 
 def main():
@@ -170,18 +175,18 @@ def main():
     parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])
     args=parser.parse_args();root=args.root;data=root/'data/aggregates';fig=root/'figures';report=root/'reports';report.mkdir(exist_ok=True)
     category=prediction_summary(load_counts(data/'category_predictions.csv',['category','prediction'])).reindex(CATEGORIES)
-    plot_rates(category,'Review-level return-risk signals by category',fig/'category_risk.png')
+    plot_rates(category,'商品カテゴリ別の返品リスク判定',fig/'category_risk.png')
     reasons=reason_table(load_counts(data/'category_reasons.csv',['category','reason'])).reindex(CATEGORIES)
     assert (reasons.sum(axis=1)==category.predicted_positive).all()
-    plot_reasons(reasons,'Reasons among LLM-positive reviews',fig/'category_reasons.png')
+    plot_reasons(reasons,'商品カテゴリ別の返品リスク要因',fig/'category_reasons.png')
     tops=prediction_summary(load_counts(data/'tops_subcategory_predictions.csv',['sub_category','prediction']),'sub_category')
-    plot_rates(tops,'Additional analysis: four Tops subcategories',fig/'tops_risk.png')
+    plot_rates(tops,'トップス4分類の返品リスク判定',fig/'tops_risk.png')
     tops_reasons=reason_table(load_counts(data/'tops_subcategory_reasons.csv',['sub_category','reason']),'sub_category')
     assert (tops_reasons.sum(axis=1)==tops.predicted_positive).all()
-    plot_reasons(tops_reasons,'Additional analysis: reasons within Tops',fig/'tops_reasons.png')
+    plot_reasons(tops_reasons,'トップス4分類の返品リスク要因',fig/'tops_reasons.png')
     cm=confusion_table(load_counts(data/'reason_confusion_counts.csv',['human_label','prediction']))
     provenance=json.loads((data/'provenance.json').read_text(encoding='utf-8'))
-    zero='No return risk' if provenance['human_label_0']=='no_return_risk' else 'Label 0 (unconfirmed)'
+    zero='リスクなし' if provenance['human_label_0']=='no_return_risk' else 'Label 0 (unconfirmed)'
     plot_confusion(cm,fig/'reason_confusion.png',zero_label=zero)
     metrics=metrics_from_confusion(cm);metrics.to_csv(report/'reason_metrics.csv',float_format='%.6f')
     risk,matrices,paper_metrics,evaluation=paper_evaluation(data)

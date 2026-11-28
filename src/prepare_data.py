@@ -6,6 +6,7 @@ from pathlib import Path
 import random
 import pandas as pd
 
+# JSONLファイルを1行ずつ読み込み、読み取れたデータを順に返す。
 def stream_jsonl(path):
     malformed=0
     with Path(path).open(encoding='utf-8') as f:
@@ -14,6 +15,7 @@ def stream_jsonl(path):
             except json.JSONDecodeError:malformed+=1
     if malformed:print(f'Skipped malformed JSON lines: {malformed}')
 
+# 商品カテゴリに対応するレビューを抽出し、カテゴリごとに指定件数まで無作為に標本を選ぶ。
 def prepare(meta_path,review_path,n=5000,seed=42):
     keywords={'Tops':'Tops','Bags':'Bag','Watches':'Watch'}
     product_categories={}
@@ -43,6 +45,7 @@ def prepare(meta_path,review_path,n=5000,seed=42):
         raise ValueError('Duplicate sampled review/category keys; inspect source before proceeding')
     return df,{'seed':seed,'requested_per_category':n,'eligible_rows':seen,'sample_counts':df.category.value_counts().to_dict(),'algorithm':'streaming reservoir sampling'}
 
+# 指定された元データから分析用レビューを抽出し、標本と抽出条件を保存する。
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--metadata',required=True,type=Path);p.add_argument('--reviews',required=True,type=Path)

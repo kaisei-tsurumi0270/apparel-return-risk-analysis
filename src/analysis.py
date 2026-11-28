@@ -16,6 +16,7 @@ CATEGORIES=['Tops','Bags','Watches']
 plt.rcParams.update({'font.family':_japanese_font,'font.size':11,'axes.titlecolor':'black','axes.labelcolor':'black','axes.spines.top':False,'axes.spines.right':False,'figure.dpi':120,'savefig.dpi':160})
 COLORS=['#207A91','#D48A45','#5567A5','#67A78A','#A2A9B0']
 
+# 集計CSVを読み込み、列構成・重複・欠損・件数の形式を確認する。
 def load_counts(path, group_columns):
     df=pd.read_csv(path)
     expected=set(group_columns+['count'])
@@ -29,6 +30,7 @@ def load_counts(path, group_columns):
     df['count']=count.astype(int)
     return df
 
+# カテゴリごとの判定件数から、リスクありの割合とWilsonの95%信頼区間を求める。
 def prediction_summary(df, group='category'):
     if not df.prediction.isin([0,1]).all():
         raise ValueError('Prediction must be 0 or 1')
@@ -44,6 +46,7 @@ def prediction_summary(df, group='category'):
     result['ci_low']=middle-half;result['ci_high']=middle+half
     return result
 
+# カテゴリとリスク判定の関連を、カイ二乗検定とCramérのVで評価する。
 def association_test(summary):
     observed=summary[['predicted_negative','predicted_positive']].to_numpy()
     chi2,p,dof,expected=chi2_contingency(observed)
@@ -52,15 +55,18 @@ def association_test(summary):
             'cramers_v':float(np.sqrt(chi2/(n*min(observed.shape[0]-1,observed.shape[1]-1)))),
             'min_expected_count':float(expected.min())}
 
+# 要因別の件数を、カテゴリを行、5種類の要因を列とする表に整える。
 def reason_table(df, group='category'):
     if not df.reason.isin(range(1,6)).all():raise ValueError('Reason labels must be 1..5')
     return df.pivot(index=group,columns='reason',values='count').fillna(0).reindex(columns=range(1,6),fill_value=0).astype(int)
 
+# 人手のラベルを行、LLMの予測を列とする混同行列を作成する。
 def confusion_table(df, labels=tuple(range(6))):
     if not df.human_label.isin(labels).all() or not df.prediction.isin(labels).all():
         raise ValueError('Unexpected evaluation label')
     return df.pivot(index='human_label',columns='prediction',values='count').fillna(0).reindex(index=labels,columns=labels,fill_value=0).astype(int)
 
+# 混同行列から、各分類の適合率・再現率・F1と該当件数を求める。
 def metrics_from_confusion(cm):
     values=cm.to_numpy();tp=np.diag(values).astype(float)
     support=values.sum(axis=1); predicted=values.sum(axis=0)
@@ -71,12 +77,14 @@ def metrics_from_confusion(cm):
     f1=np.divide(2*tp,denom,out=np.full_like(tp,np.nan),where=denom!=0)
     return pd.DataFrame({'precision':precision,'recall':recall,'f1':f1,'support':support,'predicted':predicted},index=cm.index)
 
+# 保存先のフォルダを用意し、作成した図を白い背景で保存する。
 def save_figure(fig, path):
     Path(path).parent.mkdir(parents=True,exist_ok=True)
     fig.canvas.draw()
     fig.savefig(path,bbox_inches=None,facecolor='white')
     return fig
 
+# リスクありの割合を、分析件数と95%信頼区間を添えた棒グラフで示す。
 def plot_rates(summary, title, path):
     fig,ax=plt.subplots(figsize=(9,5))
     fig.subplots_adjust(left=.14,right=.98,bottom=.18,top=.84)
@@ -88,6 +96,7 @@ def plot_rates(summary, title, path):
     ax.yaxis.grid(True,alpha=.15);ax.set_axisbelow(True)
     return save_figure(fig,path)
 
+# リスクありのレビューに占める各要因の割合を、積み上げ棒グラフで示す。
 def plot_reasons(table, title, path):
     shares=table.div(table.sum(axis=1),axis=0)*100
     fig,ax=plt.subplots(figsize=(9,5),layout='constrained')
@@ -102,6 +111,7 @@ def plot_reasons(table, title, path):
     ax.invert_yaxis();ax.legend(loc='upper center',bbox_to_anchor=(.5,-.18),ncol=3,frameon=False,fontsize=9)
     return save_figure(fig,path)
 
+# 混同行列の件数を、色の濃さと数値で示す。
 def plot_confusion(cm,path,zero_label='Label 0 (definition unconfirmed)',title='バッグの人手評価とLLMによる要因分類（100件）'):
     fig,ax=plt.subplots(figsize=(9,6.7),layout='constrained')
     ax.spines[['top','right']].set_visible(True)
@@ -114,6 +124,7 @@ def plot_confusion(cm,path,zero_label='Label 0 (definition unconfirmed)',title='
     plt.setp(ax.get_xticklabels(),rotation=40,ha='right',fontsize=9)
     return save_figure(fig,path)
 
+# 各カテゴリで出現回数が多いリスク表現の上位10件を横棒グラフで示す。
 def plot_terms(df,path):
     fig,axes=plt.subplots(1,3,figsize=(13,5.5),layout='constrained')
     for ax,cat,color in zip(axes,CATEGORIES,COLORS):
@@ -122,6 +133,7 @@ def plot_terms(df,path):
     fig.suptitle('LLMが抽出した返品リスク表現の出現回数',fontsize=13)
     return save_figure(fig,path)
 
+# 人手評価の集計表を読み込み、カテゴリ別の適合率と要因分類の評価指標を求める。
 def paper_evaluation(data):
     risk=pd.read_csv(Path(data)/'paper_risk_validation.csv').set_index('category').reindex(CATEGORIES)
     if not (risk.true_positive+risk.false_positive==risk.evaluated_predicted_positive).all():raise ValueError('Risk evaluation totals disagree')
@@ -139,6 +151,7 @@ def paper_evaluation(data):
                      'macro_recall':m.recall.mean(),'macro_f1':m.f1.mean()})
     return risk,matrices,metrics,pd.DataFrame(rows).set_index('category')
 
+# LLMがリスクありと判定したレビューについて、人手評価の件数を表で示す。
 def plot_risk_confusions(risk,path):
     fig,axes=plt.subplots(1,3,figsize=(11,3),layout='constrained')
     for ax,cat in zip(axes,CATEGORIES):
@@ -156,6 +169,7 @@ def plot_risk_confusions(risk,path):
     return save_figure(fig,path)
 
 
+# 3カテゴリの要因分類の混同行列を並べ、人手とLLMの分類の一致を示す。
 def plot_paper_reason_confusions(matrices,path):
     fig,axes=plt.subplots(1,3,figsize=(12,4.8),layout='constrained')
     names=['S/F','C/D','Q/D','M/C','O/U']
@@ -169,6 +183,7 @@ def plot_paper_reason_confusions(matrices,path):
     fig.supxlabel('S/F: Size / Fit   C/D: Color / Design   Q/D: Quality / Damage   M/C: Material / Comfort   O/U: Other / Unclear',fontsize=9)
     return save_figure(fig,path)
 
+# 集計データから各種の図と評価指標を作成し、分析結果を保存する。
 def main():
     import argparse,json
     parser=argparse.ArgumentParser(description=__doc__)

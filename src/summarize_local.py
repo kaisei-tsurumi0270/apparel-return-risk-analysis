@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
+# リスク判定と要因分類の対応を確認し、カテゴリ別の件数をCSVにまとめる。
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--risk',required=True,type=Path);p.add_argument('--reasons',required=True,type=Path)

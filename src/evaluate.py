@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
+# レビューIDとカテゴリで予測と人手評価を照合し、ラベルの組み合わせごとの件数を集計する。
 def evaluate(predictions,gold,prediction_col,human_col,labels):
     keys=['review_id','category']
     for frame,col in [(predictions,prediction_col),(gold,human_col)]:
@@ -15,6 +16,7 @@ def evaluate(predictions,gold,prediction_col,human_col,labels):
         if not merged[col].isin(labels).all():raise ValueError(f'Invalid or missing labels in {col}')
     return merged.groupby([human_col,prediction_col]).size().rename('count').reset_index().rename(columns={human_col:'human_label',prediction_col:'prediction'})
 
+# 予測と人手評価のCSVを読み込み、照合した結果を混同行列用の集計CSVとして保存する。
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--predictions',type=Path,required=True);p.add_argument('--gold',type=Path,required=True)

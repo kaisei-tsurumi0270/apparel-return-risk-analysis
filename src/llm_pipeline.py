@@ -24,17 +24,20 @@ TERMS_INSTRUCTION='''Analyze product reviews to identify reasons for possible re
 Extract key words or short phrases (1-3 words each) indicating dissatisfaction
 or possible return risk. Output comma-separated English terms only.'''
 
+# LLMの応答が許可された1桁のラベルであることを確認し、整数に変換する。
 def parse_label(value,allowed):
     value=value.strip()
     if not re.fullmatch(r'\d',value) or int(value) not in allowed:
         raise ValueError('Unexpected model output; no class was assigned')
     return int(value)
 
+# 処理の種類に応じた指示文と、商品カテゴリに対応する例からプロンプトを作成する。
 def build_prompt(text,category,task,examples):
     instructions={'risk':RISK_INSTRUCTION,'reason':REASON_INSTRUCTION,'terms':TERMS_INSTRUCTION}
     examples_text='\n'.join(f'Review: {e["text"]}\nAnswer: {e["answer"]}' for e in examples if e.get('category') in [None,category])
     return f'{instructions[task]}\n\nExamples:\n{examples_text}\n\nReview: {text}\nAnswer:'
 
+# 入力レビューに指定したLLM処理を実行し、予測結果・処理状況・設定情報を保存する。
 def main():
     from openai import OpenAI
     p=argparse.ArgumentParser(description=__doc__)
